@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulador de auditoría fiscal</title>
+  <style>
+    :root {
+      --ink: #17212b;
+      --muted: #5f6c77;
+      --line: #d7e0e6;
+      --soft: #f3f7f8;
+      --panel: #ffffff;
+      --brand: #0a6762;
+      --brand-dark: #074b48;
+      --gold: #b48a2a;
+      --danger: #b42318;
+      --ok: #13734d;
+      --warn: #9a6700;
+      --blue: #245c9e;
+      --focus: rgba(10, 103, 98, .18);
+      --shadow: 0 16px 36px rgba(24, 37, 48, .09);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #f7fafb;
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    button {
+      border: 0;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 7px;
+      background: var(--brand);
+      color: white;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--brand-dark); }
+
+    button.secondary {
+      background: #edf3f5;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--brand-dark);
+      border: 1px solid var(--line);
+    }
+
+    button.danger { background: var(--danger); }
+
+    header {
+      color: white;
+      background: linear-gradient(90deg, #073c39, #0a6762 62%, #8c6b1f);
+      border-bottom: 5px solid var(--gold);
+    }
+
+    .topbar {
+      width: 100%;
+      padding: 15px 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(21px, 2.4vw, 34px);
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: rgba(255,255,255,.86);
+      font-size: 14px;
+    }
+
+    .mode {
+      justify-self: end;
+      padding: 8px 11px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.26);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    main {
+      width: 100%;
+      padding: 18px 22px 30px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .band {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .band-header {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .band-header h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .band-header p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .band-body {
+      padding: 16px 18px 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      grid-column: span 3;
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field.span-2 { grid-column: span 2; }
+    .field.span-4 { grid-column: span 4; }
+    .field.span-5 { grid-column: span 5; }
+    .field.span-6 { grid-column: span 6; }
+    .field.span-8 { grid-column: span 8; }
+    .field.span-12 { grid-column: span 12; }
+
+    label {
+      color: #354551;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      min-height: 39px;
+      padding: 9px 10px;
+      border: 1px solid #cbd7de;
+      border-radius: 7px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+
+    textarea { min-height: 76px; resize: vertical; }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px var(--focus);
+    }
+
+    input[type="checkbox"] {
+      width: 17px;
+      min-height: 17px;
+      accent-color: var(--brand);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .toolbar .left, .toolbar .right {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      padding: 12px;
+      min-width: 0;
+    }
+
+    .kpi span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .kpi strong {
+      display: block;
+      margin-top: 4px;
+      font-size: clamp(20px, 2.5vw, 32px);
+      overflow-wrap: anywhere;
+    }
+
+    .kpi.ok strong { color: var(--ok); }
+    .kpi.warn strong { color: var(--warn); }
+    .kpi.danger strong { color: var(--danger); }
+    .kpi.blue strong { color: var(--blue); }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      min-width: 1220px;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 13px;
+    }
+
+    th {
+      color: var(--muted);
+      background: #f2f6f7;
+      font-size: 11px;
+      text-align: left;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    td {
+      padding: 8px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .records-table th:nth-child(1) { width: 92px; }
+    .records-table th:nth-child(2) { width: 96px; }
+    .records-table th:nth-child(3) { width: 176px; }
+    .records-table th:nth-child(4) { width: 116px; }
+    .records-table th:nth-child(5) { width: auto; min-width: 210px; }
+    .records-table th:nth-child(6) { width: 106px; }
+    .records-table th:nth-child(7) { width: 92px; }
+    .records-table th:nth-child(8) { width: 106px; }
+    .records-table th:nth-child(9) { width: 320px; }
+
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .amount {
+      display: grid;
+      gap: 2px;
+      text-align: right;
+    }
+
+    .amount strong { font-size: 13px; }
+
+    .check-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px 10px;
+    }
+
+    .check {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      color: #33434f;
+      font-size: 12px;
+      line-height: 1.25;
+    }
+
+    .check input { flex: 0 0 auto; margin-top: 1px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #eef4f5;
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .badge.sale { color: var(--blue); background: #eef6ff; }
+    .badge.purchase { color: var(--brand-dark); background: #eef8f7; }
+    .badge.fail { color: var(--danger); background: #fff4f2; border-color: #efc7bf; }
+    .badge.pass { color: var(--ok); background: #f2fbf6; border-color: #bfe6ce; }
+    .badge.warn { color: var(--warn); background: #fff8e7; border-color: #ecd59a; }
+
+    .feedback {
+      display: none;
+      margin-top: 8px;
+      padding: 9px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: #f8fafb;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .feedback.show { display: block; }
+    .feedback.pass { border-color: #bfe6ce; background: #f2fbf6; }
+    .feedback.fail { border-color: #efc7bf; background: #fff4f2; }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, .75fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .summary-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .summary-row:last-child { border-bottom: 0; }
+    .summary-row strong { text-align: right; }
+
+    .final-box {
+      border: 2px solid var(--brand);
+      border-radius: 8px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      background: #f7fbfb;
+    }
+
+    .final-box .score {
+      font-size: clamp(34px, 6vw, 58px);
+      font-weight: 950;
+      color: var(--brand-dark);
+      line-height: 1;
+    }
+
+    .findings {
+      display: grid;
+      gap: 8px;
+      max-height: 330px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .finding {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fbfcfd;
+      font-size: 13px;
+    }
+
+    .finding strong { display: block; margin-bottom: 4px; }
+
+    .note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      max-width: 370px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #1e2c37;
+      color: white;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+      z-index: 10;
+      box-shadow: 0 14px 30px rgba(0,0,0,.22);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .mobile-actions {
+      display: none;
+      position: sticky;
+      bottom: 0;
+      z-index: 4;
+      padding: 10px;
+      gap: 8px;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(247,250,251,.94);
+      border-top: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+
+    @media (max-width: 1180px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .result-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 860px) {
+      .topbar {
+        grid-template-columns: 1fr;
+        padding: 13px 12px;
+      }
+      .mode { justify-self: start; }
+      main { padding: 14px 12px 78px; }
+      .band-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+      .field,
+      .field.span-2,
+      .field.span-4,
+      .field.span-5,
+      .field.span-6,
+      .field.span-8 {
+        grid-column: span 12;
+      }
+      .toolbar { align-items: stretch; }
+      .toolbar .left, .toolbar .right { width: 100%; }
+      .toolbar button { flex: 1 1 150px; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .mobile-actions { display: grid; }
+    }
+
+    @media (max-width: 640px) {
+      .band-body { padding: 14px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .table-wrap {
+        overflow: visible;
+        border: 0;
+        background: transparent;
+      }
+      table {
+        display: block;
+        min-width: 0;
+      }
+      thead { display: none; }
+      tbody {
+        display: grid;
+        gap: 12px;
+      }
+      tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+      }
+      td {
+        display: grid;
+        gap: 5px;
+        padding: 0;
+        border: 0;
+      }
+      td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+      }
+      td[data-label="Documento"],
+      td[data-label="Contraparte"],
+      td[data-label="Concepto"],
+      td[data-label="Hallazgos"] {
+        grid-column: 1 / -1;
+      }
+      .check-grid { grid-template-columns: 1fr; }
+      .summary-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .summary-row strong { text-align: left; }
+    }
+
+    @media print {
+      header, .toolbar, .mobile-actions, .toast, #recordsBand { display: none !important; }
+      main { padding: 0; }
+      .band { border: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div>
+        <h1>Simulador de auditoría fiscal</h1>
+        <p class="subtitle">Analiza facturas mezcladas, detecta errores fiscales y compara tus hallazgos contra la solución razonada.</p>
+      </div>
+      <div class="mode">Modo práctica, no oficial</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="band">
+      <div class="band-header">
+        <div>
+          <h2>Empresa auditada</h2>
+          <p>El caso contiene registros correctos y registros con inconsistencias. Marca solo los hallazgos que puedas sustentar.</p>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="secondary" id="loadBasicBtn">Caso básico</button>
+          <button type="button" class="secondary" id="loadAdvancedBtn">Caso intermedio</button>
+        </div>
+      </div>
+      <div class="band-body">
+        <div class="form-grid">
+          <div class="field span-4">
+            <label for="companyName">Razón social</label>
+            <input id="companyName" value="Comercializadora Aurora SA de CV">
+          </div>
+          <div class="field span-2">
+            <label for="companyRfc">RFC</label>
+            <input id="companyRfc" maxlength="13" value="CAU190415KJ2">
+          </div>
+          <div class="field span-2">
+            <label for="period">Periodo auditado</label>
+            <input id="period" value="Julio 2026">
+          </div>
+          <div class="field span-2">
+            <label for="materiality">Materialidad</label>
+            <input id="materiality" type="number" min="0" step="0.01" value="2500">
+          </div>
+          <div class="field span-2">
+            <label for="auditorName">Auditor</label>
+            <input id="auditorName" value="Alumno">
+          </div>
+          <div class="field span-12">
+            <label for="auditObjective">Objetivo de revisión</label>
+            <textarea id="auditObjective">Identificar RFC inválidos, IVA mal calculado, facturas duplicadas y gastos no deducibles en una muestra de CFDI del periodo.</textarea>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi blue">
+            <span>Registros revisados</span>
+            <strong id="kpiRecords">0</strong>
+          </div>
+          <div class="kpi danger">
+            <span>Hallazgos reales</span>
+            <strong id="kpiRealIssues">0</strong>
+          </div>
+          <div class="kpi ok">
+            <span>Hallazgos correctos</span>
+            <strong id="kpiCorrect">0</strong>
+          </div>
+          <div class="kpi warn">
+            <span>Falsos positivos</span>
+            <strong id="kpiFalse">0</strong>
+          </div>
+          <div class="kpi">
+            <span>Avance</span>
+            <strong id="kpiProgress">0%</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="recordsBand">
+      <div class="band-header">
+        <div>
+          <h2>Muestra de documentos</h2>
+          <p>Selecciona uno o más hallazgos por fila. Usa “Sin error” si el comprobante es razonable.</p>
+        </div>
+        <div class="toolbar">
+          <button type="button" id="evaluateBtn">Evaluar auditoría</button>
+          <button type="button" class="ghost" id="resetBtn">Reiniciar respuestas</button>
+        </div>
+      </div>
+      <div class="band-body">
+        <div class="table-wrap">
+          <table class="records-table" aria-label="Registros de auditoría fiscal">
+            <thead>
+              <tr>
+                <th>Tipo</th>
+                <th>Documento</th>
+                <th>Contraparte</th>
+                <th>RFC</th>
+                <th>Concepto</th>
+                <th>Subtotal</th>
+                <th>IVA</th>
+                <th>Total</th>
+                <th>Hallazgos</th>
+              </tr>
+            </thead>
+            <tbody id="recordRows"></tbody>
+          </table>
+        </div>
+        <p class="note">Criterio didáctico: “Factura duplicada” se refiere a UUID repetido o misma contraparte, folio, fecha e importe. “No deducible” se marca cuando el gasto carece de relación fiscal defendible, excede supuestos básicos o usa un medio de pago problemático para el caso.</p>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="band-header">
+        <div>
+          <h2>Resultado y retroalimentación</h2>
+          <p>La evaluación compara las marcas del alumno contra los hallazgos esperados del caso.</p>
+        </div>
+        <div class="toolbar">
+          <button type="button" id="reportBtn">Descargar reporte PDF</button>
+          <button type="button" class="secondary" id="printBtn">Imprimir</button>
+        </div>
+      </div>
+      <div class="band-body">
+        <div class="result-grid">
+          <div class="band">
+            <div class="band-header">
+              <div>
+                <h2>Resumen</h2>
+                <p>Indicadores de desempeño de la revisión.</p>
+              </div>
+            </div>
+            <div class="band-body">
+              <div class="summary-list" id="summaryList"></div>
+            </div>
+          </div>
+          <div class="final-box">
+            <strong id="scoreTitle">Auditoría sin evaluar</strong>
+            <div class="score" id="scoreValue">0%</div>
+            <div class="note" id="scoreNote">Marca hallazgos en la muestra y presiona “Evaluar auditoría”.</div>
+          </div>
+        </div>
+        <div>
+          <h3 style="margin: 0 0 8px; font-size: 16px;">Hallazgos explicados</h3>
+          <div class="findings" id="findingsList">
+            <div class="note">La explicación aparecerá después de evaluar.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="mobile-actions">
+    <button type="button" id="mobileEvaluateBtn">Evaluar</button>
+    <button type="button" id="mobileReportBtn">Reporte</button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const mxn = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+    const issueLabels = {
+      rfc: 'RFC inválido',
+      iva: 'IVA mal calculado',
+      duplicate: 'Factura duplicada',
+      nondeductible: 'Gasto no deducible'
+    };
+    let evaluated = false;
+    let records = [];
+    let answers = {};
+
+    const basicCase = [
+      {
+        id: 'B01', kind: 'sale', uuid: 'AUR-001', date: '2026-07-03', folio: 'F-A101',
+        name: 'Escuela Técnica del Norte', rfc: 'ETN1205114K7', concept: 'Capacitación administrativa', subtotal: 28000, iva: 4480, total: 32480, payment: 'Transferencia',
+        issues: [], explanation: 'Comprobante de ingreso con RFC de formato válido e IVA al 16% correctamente calculado.'
+      },
+      {
+        id: 'B02', kind: 'purchase', uuid: 'PAP-884', date: '2026-07-04', folio: 'G-884',
+        name: 'Papelería del Centro SA de CV', rfc: 'PCE9811102B3', concept: 'Papelería para oficina', subtotal: 3200, iva: 512, total: 3712, payment: 'Tarjeta',
+        issues: [], explanation: 'Gasto administrativo razonable; IVA de 3200 x 16% = 512.'
+      },
+      {
+        id: 'B03', kind: 'purchase', uuid: 'RES-775', date: '2026-07-05', folio: 'H-775',
+        name: 'Restaurante Las Palmas', rfc: 'RLP140620KD9', concept: 'Comida de fin de semana del director', subtotal: 4800, iva: 768, total: 5568, payment: 'Efectivo',
+        issues: ['nondeductible'], explanation: 'El gasto no tiene relación clara con la actividad ni evidencia de negocio; además fue pagado en efectivo.'
+      },
+      {
+        id: 'B04', kind: 'sale', uuid: 'AUR-002', date: '2026-07-08', folio: 'F-A102',
+        name: 'Comercializadora del Sur', rfc: 'COSU991231AB', concept: 'Venta de mercancía', subtotal: 15000, iva: 2400, total: 17400, payment: 'Transferencia',
+        issues: ['rfc'], explanation: 'El RFC COSU991231AB no cumple longitud ni estructura esperada para persona física o moral.'
+      },
+      {
+        id: 'B05', kind: 'purchase', uuid: 'WEB-210', date: '2026-07-09', folio: 'T-210',
+        name: 'Servicios Web Especializados SA', rfc: 'SWE180912H55', concept: 'Hospedaje web anual', subtotal: 12000, iva: 1200, total: 13200, payment: 'Transferencia',
+        issues: ['iva'], explanation: 'Para una tasa del 16%, el IVA esperado es 12000 x 0.16 = 1920, no 1200.'
+      },
+      {
+        id: 'B06', kind: 'purchase', uuid: 'GAS-778', date: '2026-07-10', folio: 'D-778',
+        name: 'Gasolina Norte SA de CV', rfc: 'GNO030405L80', concept: 'Combustible pagado en efectivo', subtotal: 2600, iva: 416, total: 3016, payment: 'Efectivo',
+        issues: ['nondeductible'], explanation: 'El combustible pagado en efectivo se considera no deducible para este caso práctico.'
+      },
+      {
+        id: 'B07', kind: 'purchase', uuid: 'PAP-884', date: '2026-07-04', folio: 'G-884',
+        name: 'Papelería del Centro SA de CV', rfc: 'PCE9811102B3', concept: 'Papelería para oficina', subtotal: 3200, iva: 512, total: 3712, payment: 'Tarjeta',
+        issues: ['duplicate'], explanation: 'El UUID PAP-884 ya aparece en otro registro con la misma contraparte e importe.'
+      },
+      {
+        id: 'B08', kind: 'sale', uuid: 'AUR-003', date: '2026-07-12', folio: 'F-A103',
+        name: 'Público en general', rfc: 'XAXX010101000', concept: 'Venta global del día', subtotal: 9000, iva: 1440, total: 10440, payment: 'Efectivo',
+        issues: [], explanation: 'RFC genérico nacional válido para operaciones con público en general; IVA correcto al 16%.'
+      },
+      {
+        id: 'B09', kind: 'sale', uuid: 'AUR-004', date: '2026-07-15', folio: 'F-A104',
+        name: 'Gabriela Chávez Juárez', rfc: 'GACJ880101ABC', concept: 'Servicio de instalación', subtotal: 7500, iva: 1000, total: 8500, payment: 'Transferencia',
+        issues: ['iva'], explanation: 'El IVA al 16% sobre 7500 debe ser 1200; el comprobante muestra 1000.'
+      },
+      {
+        id: 'B10', kind: 'purchase', uuid: 'VIA-090', date: '2026-07-18', folio: 'M-090',
+        name: 'Viajes Familiares SA', rfc: 'VFA220101K11', concept: 'Paquete vacacional familiar', subtotal: 16000, iva: 2560, total: 18560, payment: 'Tarjeta',
+        issues: ['nondeductible'], explanation: 'El concepto corresponde a un viaje familiar sin relación con la actividad de la empresa.'
+      }
+    ];
+
+    const advancedExtra = [
+      {
+        id: 'A11', kind: 'purchase', uuid: 'CON-412', date: '2026-07-21', folio: 'Z-412',
+        name: 'Consultores Uno SC', rfc: 'CUO1503152R2', concept: 'Asesoría contable mensual', subtotal: 10000, iva: 1600, total: 11600, payment: 'Transferencia',
+        issues: [], explanation: 'Servicio profesional relacionado con la actividad; RFC e IVA sin observación en el caso.'
+      },
+      {
+        id: 'A12', kind: 'purchase', uuid: 'CON-412', date: '2026-07-21', folio: 'Z-412',
+        name: 'Consultores Uno SC', rfc: 'CUO1503152R2', concept: 'Asesoría contable mensual', subtotal: 10000, iva: 1600, total: 11600, payment: 'Transferencia',
+        issues: ['duplicate'], explanation: 'Repite UUID, folio, fecha, contraparte e importe de otro comprobante.'
+      },
+      {
+        id: 'A13', kind: 'purchase', uuid: 'PUB-330', date: '2026-07-22', folio: 'P-330',
+        name: 'Publicidad Digital MX', rfc: 'PDMX23010112', concept: 'Campaña publicitaria', subtotal: 20000, iva: 3200, total: 23200, payment: 'Transferencia',
+        issues: ['rfc'], explanation: 'El RFC PDMX23010112 tiene estructura inválida; no corresponde a persona moral ni física.'
+      },
+      {
+        id: 'A14', kind: 'purchase', uuid: 'EQU-918', date: '2026-07-23', folio: 'E-918',
+        name: 'Equipos Industriales SA de CV', rfc: 'EIN1608097P4', concept: 'Refacciones para almacén', subtotal: 18500, iva: 2960, total: 21460, payment: 'Transferencia',
+        issues: [], explanation: 'RFC con formato válido, gasto relacionado e IVA correcto.'
+      },
+      {
+        id: 'A15', kind: 'sale', uuid: 'AUR-005', date: '2026-07-26', folio: 'F-A105',
+        name: 'Hotelera del Pacífico', rfc: 'HPA100101MT6', concept: 'Venta de mobiliario', subtotal: 31000, iva: 5000, total: 36000, payment: 'Transferencia',
+        issues: ['iva'], explanation: 'El IVA esperado es 31000 x 16% = 4960; el comprobante muestra 5000.'
+      }
+    ];
+
+    function init() {
+      $('loadBasicBtn').addEventListener('click', () => loadCase('basic'));
+      $('loadAdvancedBtn').addEventListener('click', () => loadCase('advanced'));
+      $('evaluateBtn').addEventListener('click', evaluate);
+      $('mobileEvaluateBtn').addEventListener('click', evaluate);
+      $('resetBtn').addEventListener('click', resetAnswers);
+      $('reportBtn').addEventListener('click', downloadReport);
+      $('mobileReportBtn').addEventListener('click', downloadReport);
+      $('printBtn').addEventListener('click', () => window.print());
+      ['companyName', 'companyRfc', 'period', 'materiality', 'auditorName', 'auditObjective'].forEach(id => {
+        $(id).addEventListener('input', updateKpis);
+      });
+      loadCase('basic');
+    }
+
+    function loadCase(level) {
+      evaluated = false;
+      records = level === 'advanced' ? [...basicCase, ...advancedExtra] : [...basicCase];
+      answers = {};
+      records.forEach(record => answers[record.id] = []);
+      renderRecords();
+      updateKpis();
+      renderResult();
+      toast(level === 'advanced' ? 'Caso intermedio cargado.' : 'Caso básico cargado.');
+    }
+
+    function renderRecords() {
+      $('recordRows').innerHTML = records.map(record => `
+        <tr data-row="${record.id}">
+          <td data-label="Tipo"><span class="badge ${record.kind === 'sale' ? 'sale' : 'purchase'}">${record.kind === 'sale' ? 'Ingreso' : 'Gasto'}</span></td>
+          <td data-label="Documento">
+            <strong>${escapeHtml(record.folio)}</strong>
+            <div class="muted">${escapeHtml(record.date)}<br>${escapeHtml(record.uuid)}</div>
+          </td>
+          <td data-label="Contraparte">
+            <strong>${escapeHtml(record.name)}</strong>
+            <div class="muted">Pago: ${escapeHtml(record.payment)}</div>
+          </td>
+          <td data-label="RFC">${escapeHtml(record.rfc)}</td>
+          <td data-label="Concepto">${escapeHtml(record.concept)}</td>
+          <td data-label="Subtotal"><div class="amount"><strong>${money(record.subtotal)}</strong></div></td>
+          <td data-label="IVA"><div class="amount"><strong>${money(record.iva)}</strong><span class="muted">Esperado ${money(expectedIva(record))}</span></div></td>
+          <td data-label="Total"><div class="amount"><strong>${money(record.total)}</strong></div></td>
+          <td data-label="Hallazgos">
+            <div class="check-grid">
+              ${issueCheckbox(record.id, 'rfc')}
+              ${issueCheckbox(record.id, 'iva')}
+              ${issueCheckbox(record.id, 'duplicate')}
+              ${issueCheckbox(record.id, 'nondeductible')}
+              ${issueCheckbox(record.id, 'none')}
+            </div>
+            <div class="feedback" id="feedback-${record.id}"></div>
+          </td>
+        </tr>`).join('');
+      document.querySelectorAll('[data-answer-id]').forEach(input => {
+        input.addEventListener('change', handleAnswerChange);
+      });
+    }
+
+    function issueCheckbox(recordId, issue) {
+      const label = issue === 'none' ? 'Sin error' : issueLabels[issue];
+      return `<label class="check"><input type="checkbox" data-answer-id="${recordId}" data-issue="${issue}"><span>${label}</span></label>`;
+    }
+
+    function handleAnswerChange(event) {
+      const id = event.target.dataset.answerId;
+      const issue = event.target.dataset.issue;
+      const checked = event.target.checked;
+      let selected = new Set(answers[id] || []);
+      if (issue === 'none' && checked) {
+        selected = new Set(['none']);
+        document.querySelectorAll(`[data-answer-id="${id}"]`).forEach(input => {
+          input.checked = input.dataset.issue === 'none';
+        });
+      } else {
+        selected.delete('none');
+        const noneInput = document.querySelector(`[data-answer-id="${id}"][data-issue="none"]`);
+        if (noneInput) noneInput.checked = false;
+        if (checked) selected.add(issue);
+        else selected.delete(issue);
+      }
+      answers[id] = Array.from(selected);
+      evaluated = false;
+      clearFeedback(id);
+      updateKpis();
+      renderResult();
+    }
+
+    function clearFeedback(id) {
+      const node = $(`feedback-${id}`);
+      if (!node) return;
+      node.className = 'feedback';
+      node.innerHTML = '';
+    }
+
+    function expectedIva(record) {
+      return round(record.subtotal * 0.16);
+    }
+
+    function computeEvaluation() {
+      const realIssues = records.reduce((sum, record) => sum + record.issues.length, 0);
+      let correct = 0;
+      let missed = 0;
+      let falsePositive = 0;
+      let answeredRows = 0;
+      let exactRows = 0;
+      const rowResults = records.map(record => {
+        const selectedRaw = answers[record.id] || [];
+        const selected = selectedRaw.includes('none') ? [] : selectedRaw.filter(issue => issue !== 'none');
+        if (selectedRaw.length) answeredRows += 1;
+        const expected = record.issues;
+        const selectedSet = new Set(selected);
+        const expectedSet = new Set(expected);
+        const rowCorrect = selected.filter(issue => expectedSet.has(issue)).length;
+        const rowFalse = selected.filter(issue => !expectedSet.has(issue)).length;
+        const rowMissed = expected.filter(issue => !selectedSet.has(issue)).length;
+        correct += rowCorrect;
+        falsePositive += rowFalse;
+        missed += rowMissed;
+        const exact = rowFalse === 0 && rowMissed === 0 && (selected.length > 0 || selectedRaw.includes('none') || expected.length === 0);
+        if (exact) exactRows += 1;
+        return { record, selected, expected, rowCorrect, rowFalse, rowMissed, exact };
+      });
+      const denominator = realIssues + falsePositive;
+      const score = denominator === 0 ? 100 : Math.max(0, Math.round((correct / denominator) * 100));
+      const progress = Math.round((answeredRows / records.length) * 100);
+      return { realIssues, correct, missed, falsePositive, answeredRows, exactRows, score, progress, rowResults };
+    }
+
+    function evaluate() {
+      evaluated = true;
+      const result = computeEvaluation();
+      result.rowResults.forEach(row => renderFeedback(row));
+      updateKpis();
+      renderResult();
+      document.querySelector('section:last-of-type').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toast(`Auditoría evaluada: ${result.score}%.`);
+    }
+
+    function renderFeedback(row) {
+      const node = $(`feedback-${row.record.id}`);
+      const expectedText = row.expected.length ? row.expected.map(issue => issueLabels[issue]).join(', ') : 'Sin error';
+      const selectedText = row.selected.length ? row.selected.map(issue => issueLabels[issue]).join(', ') : 'Sin error o sin marca';
+      node.className = `feedback show ${row.exact ? 'pass' : 'fail'}`;
+      node.innerHTML = `
+        <strong>${row.exact ? 'Correcto' : 'Revisar'}</strong>
+        <div><b>Tu marca:</b> ${escapeHtml(selectedText)}</div>
+        <div><b>Esperado:</b> ${escapeHtml(expectedText)}</div>
+        <div>${escapeHtml(row.record.explanation)}</div>`;
+    }
+
+    function updateKpis() {
+      const result = computeEvaluation();
+      $('kpiRecords').textContent = records.length;
+      $('kpiRealIssues').textContent = result.realIssues;
+      $('kpiCorrect').textContent = evaluated ? result.correct : '0';
+      $('kpiFalse').textContent = evaluated ? result.falsePositive : '0';
+      $('kpiProgress').textContent = `${result.progress}%`;
+    }
+
+    function renderResult() {
+      const result = computeEvaluation();
+      $('summaryList').innerHTML = [
+        ['Registros de la muestra', records.length],
+        ['Registros respondidos', result.answeredRows],
+        ['Filas completamente correctas', evaluated ? result.exactRows : 0],
+        ['Hallazgos reales del caso', result.realIssues],
+        ['Hallazgos correctos detectados', evaluated ? result.correct : 0],
+        ['Hallazgos omitidos', evaluated ? result.missed : 0],
+        ['Falsos positivos', evaluated ? result.falsePositive : 0],
+        ['Puntuación', evaluated ? `${result.score}%` : 'Pendiente']
+      ].map(([label, value]) => `
+        <div class="summary-row">
+          <span>${escapeHtml(label)}</span>
+          <strong>${escapeHtml(value)}</strong>
+        </div>`).join('');
+      $('scoreValue').textContent = evaluated ? `${result.score}%` : '0%';
+      $('scoreTitle').textContent = evaluated ? scoreTitle(result.score) : 'Auditoría sin evaluar';
+      $('scoreNote').textContent = evaluated
+        ? `Detectaste ${result.correct} de ${result.realIssues} hallazgos reales. Omitidos: ${result.missed}. Falsos positivos: ${result.falsePositive}.`
+        : 'Marca hallazgos en la muestra y presiona “Evaluar auditoría”.';
+      renderFindings(result);
+    }
+
+    function renderFindings(result) {
+      if (!evaluated) {
+        $('findingsList').innerHTML = '<div class="note">La explicación aparecerá después de evaluar.</div>';
+        return;
+      }
+      const rows = result.rowResults.filter(row => row.expected.length || row.selected.length);
+      $('findingsList').innerHTML = rows.map(row => {
+        const expected = row.expected.length ? row.expected.map(issue => issueLabels[issue]).join(', ') : 'Sin error';
+        const selected = row.selected.length ? row.selected.map(issue => issueLabels[issue]).join(', ') : 'Sin marca';
+        return `
+          <div class="finding">
+            <strong>${escapeHtml(row.record.folio)} · ${escapeHtml(row.record.name)}</strong>
+            <div><span class="badge ${row.exact ? 'pass' : 'fail'}">${row.exact ? 'Correcto' : 'Revisar'}</span></div>
+            <div class="muted"><b>Tu marca:</b> ${escapeHtml(selected)}</div>
+            <div class="muted"><b>Esperado:</b> ${escapeHtml(expected)}</div>
+            <div>${escapeHtml(row.record.explanation)}</div>
+          </div>`;
+      }).join('') || '<div class="note">No hay hallazgos marcados ni esperados.</div>';
+    }
+
+    function scoreTitle(score) {
+      if (score >= 90) return 'Auditoría sobresaliente';
+      if (score >= 75) return 'Auditoría competente';
+      if (score >= 60) return 'Auditoría parcial';
+      return 'Auditoría con áreas críticas';
+    }
+
+    function resetAnswers() {
+      evaluated = false;
+      records.forEach(record => answers[record.id] = []);
+      document.querySelectorAll('[data-answer-id]').forEach(input => input.checked = false);
+      document.querySelectorAll('.feedback').forEach(node => {
+        node.className = 'feedback';
+        node.innerHTML = '';
+      });
+      updateKpis();
+      renderResult();
+      toast('Respuestas reiniciadas.');
+    }
+
+    function downloadReport() {
+      if (!evaluated) evaluate();
+      const blob = buildPdfReport();
+      downloadBlob(blob, reportFileName(), 'application/pdf');
+      toast('Reporte PDF descargado.');
+    }
+
+    function buildPdfReport() {
+      const result = computeEvaluation();
+      const lines = [
+        { text: 'Reporte de auditoria fiscal - simulador', size: 18, bold: true },
+        { text: 'Documento educativo sin validez fiscal.', size: 9 },
+        { text: `${$('companyName').value} · RFC ${$('companyRfc').value.toUpperCase()} · ${$('period').value}`, size: 11, bold: true },
+        { text: `Auditor: ${$('auditorName').value} · Materialidad: ${money(Number($('materiality').value || 0))}` },
+        { text: '' },
+        { text: `Puntuacion: ${result.score}% · Correctos ${result.correct}/${result.realIssues} · Omitidos ${result.missed} · Falsos positivos ${result.falsePositive}`, size: 13, bold: true },
+        { text: '' },
+        { text: 'Objetivo', size: 12, bold: true },
+        { text: $('auditObjective').value },
+        { text: '' },
+        { text: 'Hallazgos explicados', size: 12, bold: true }
+      ];
+      result.rowResults.filter(row => row.expected.length || row.selected.length).forEach(row => {
+        const expected = row.expected.length ? row.expected.map(issue => issueLabels[issue]).join(', ') : 'Sin error';
+        const selected = row.selected.length ? row.selected.map(issue => issueLabels[issue]).join(', ') : 'Sin marca';
+        lines.push({ text: `${row.record.folio} ${row.record.name}`, bold: true });
+        lines.push({ text: `Tu marca: ${selected}. Esperado: ${expected}.` });
+        lines.push({ text: row.record.explanation });
+      });
+      return simplePdf(lines);
+    }
+
+    function simplePdf(lines) {
+      const objects = [];
+      const content = pdfContent(lines);
+      objects.push('<< /Type /Catalog /Pages 2 0 R >>');
+      objects.push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+      objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>');
+      objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+      objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+      objects.push(`<< /Length ${byteLength(content)} >>\nstream\n${content}\nendstream`);
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      objects.forEach((obj, index) => {
+        offsets.push(byteLength(pdf));
+        pdf += `${index + 1} 0 obj\n${obj}\nendobj\n`;
+      });
+      const xref = byteLength(pdf);
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      offsets.slice(1).forEach(offset => {
+        pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+      });
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+      return new Blob([pdf], { type: 'application/pdf' });
+    }
+
+    function pdfContent(lines) {
+      let y = 750;
+      const commands = [
+        '0.96 0.98 0.98 rg 0 0 612 792 re f',
+        '0.04 0.31 0.29 rg 0 742 612 50 re f',
+        '0.70 0.54 0.16 rg 0 737 612 5 re f',
+        '0 0 0 rg'
+      ];
+      lines.forEach(line => {
+        const size = line.size || 10;
+        const font = line.bold ? 'F2' : 'F1';
+        const wrapped = line.text ? wrapText(line.text, 95) : [''];
+        wrapped.forEach(text => {
+          if (!text) {
+            y -= 10;
+            return;
+          }
+          if (y < 44) return;
+          const color = y > 736 ? '1 1 1 rg' : '0.08 0.13 0.17 rg';
+          commands.push(`BT /${font} ${size} Tf ${color} 44 ${y} Td (${pdfEscape(text)}) Tj ET`);
+          y -= size + 5;
+        });
+      });
+      return commands.join('\n');
+    }
+
+    function reportFileName() {
+      return `reporte_auditoria_${safeFile($('companyRfc').value || 'RFC')}_${safeFile($('period').value || 'periodo')}.pdf`;
+    }
+
+    function downloadBlob(content, filename, type) {
+      const blob = content instanceof Blob ? content : new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function money(value) {
+      return mxn.format(Number(value || 0));
+    }
+
+    function round(value) {
+      return Math.round(Number(value || 0) * 100) / 100;
+    }
+
+    function wrapText(text, max) {
+      const words = String(text || '').replace(/\s+/g, ' ').trim().split(' ');
+      const lines = [];
+      let line = '';
+      words.forEach(word => {
+        if ((line + ' ' + word).trim().length > max) {
+          if (line) lines.push(line);
+          line = word;
+        } else {
+          line = (line + ' ' + word).trim();
+        }
+      });
+      if (line) lines.push(line);
+      return lines.length ? lines : [''];
+    }
+
+    function toast(message) {
+      const node = $('toast');
+      node.textContent = message;
+      node.classList.add('show');
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => node.classList.remove('show'), 2400);
+    }
+
+    function escapeHtml(value) {
+      return String(value || '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    }
+
+    function pdfEscape(value) {
+      return String(value || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^\x20-\x7E]/g, '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
+    }
+
+    function safeFile(value) {
+      return String(value || '').replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '');
+    }
+
+    function byteLength(value) {
+      return new Blob([value]).size;
+    }
+
+    init();
+  </script>
+</body>
+</html>
